@@ -1,4 +1,4 @@
-# OpenPoly: Free AI Lowpoly Video Making Skill for OpenCode and Claude
+# OpenPoly: Free AI Lowpoly Video Making Skill for OpenCode
 
 **Type a topic, get a finished low-poly 3D animated video.**
 
