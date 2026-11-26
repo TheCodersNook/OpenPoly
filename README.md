@@ -16,27 +16,23 @@ Both files are in the [`Example Videos`](Example%20Videos) folder. Click a title
 ## What you type
 
 ```text
-/reel    a man buys a treadmill, sets it to top speed and ties himself to it   -> 9:16 reel
-/video   two cats run a restaurant kitchen and everything goes wrong           -> 16:9 video
-/fix     make the crash bigger and add a slow-mo
-/status  list my stories and what state they are in
+/reel    Example: /reel <a man buys a treadmill, tries to run on it, and gets flung off?   -> 9:16 reel
+/video   Example: /video <two cats run a restaurant kitchen and everything goes wrong?>    -> 16:9 video
+/fix     Example: /fix <make the crash bigger and add a slow-mo>
+/status  Example: /status <list my stories and what state they are in>
 ```
 
 Any model that can run shell commands and write JSON can drive it. Stronger models write funnier, better-staged stories.
 
-## Install (one time)
+## How to Use with OpenCode
 
-No terminal needed:
-
-1. Click **Code -> Download ZIP** at the top of this page and leave it zipped.
-2. Open a chat in **OpenCode** or **Claude** and drop that ZIP into it.
-3. Say: *"Set up OpenPoly from this ZIP and render the demo."*
+1. Go to releases and download the latest version.
+2. Open a chat in **OpenCode** and drop that ZIP into it.
+3. Use one of the commands(/reel, /video, /fix, or /status) and type the prompt in <>.
 
 The agent takes it from there: it unpacks the folder, installs the Python dependencies, checks that FFmpeg and uv are present, and renders the built-in example so you can watch the whole pipeline work before writing your own story.
 
-### If you would rather do it by hand
-
-You need Python 3.10 or newer, FFmpeg and uv:
+### How to use by hand
 
 ```bash
 # macOS
@@ -70,14 +66,6 @@ Run `opencode` in that folder, pick a model with `/models`, and type `/reel <any
 - Speed: about 0.25 s per frame per CPU core at 1080p. A 20 second reel is about 2 minutes on 4 cores, 8 minutes on 1 core.
 - Rendering uses at most 75% of your CPUs and 40% of your RAM, in the background at low priority, so your machine stays usable.
 - Higher quality: set `"res": 1440` or `"res": 2160` in `story.json` (4K is slow).
-
-## How it works
-
-The agent (OpenCode plus the bundled `chilledbeer-3d` skill) writes `stories/<name>/story.json`: a cast of characters and props, plus a list of shots, each with a camera and timed actions such as walk, run, jump, fling, fall, expressions, gestures, emotes, particle bursts, screen effects and transitions.
-
-The engine in `.opencode/skills/chilledbeer-3d/scripts/cb3d/` is a small software 3D renderer (numpy + OpenCV): flat-shaded convex primitives, depth-sorted, near-plane clipped, supersampled, with fog, sky, soft shadows, hair and capes that trail behind motion, and a camera director that can push, orbit, follow, shake and go dutch.
-
-Every story.json is plain readable JSON, so you can hand-edit any of it.
 
 ## Commands
 
@@ -132,6 +120,5 @@ OpenPoly Low Poly Video Making Skill for Open Code/
 
 ## Good to know
 
-- The engine folder keeps its original name, `chilledbeer-3d`. That is expected, not a leftover.
 - Nothing is downloaded at render time: no models, textures, fonts, music or voices. Every frame is geometry the engine draws from your story.json. See [`NOTICE.md`](OpenPoly%20Low%20Poly%20Video%20Making%20Skill%20for%20Open%20Code/NOTICE.md).
 - If a render fails, read the last lines that `./cb wait` prints, fix story.json and run it again. Do not retry blindly.
