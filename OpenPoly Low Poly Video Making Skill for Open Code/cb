@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# cb: the chilledbeer-3d engine (uv keeps the Python deps; the engine ships inside the skill).
+#   ./cb new <name> [--reel|--video]      scaffold stories/<name>/story.json from a working example
+#   ./cb check stories/<name>/story.json  errors + framing/pacing warnings (always run before rendering)
+#   ./cb stills stories/<name>/story.json [--at 1,2.5]   contact sheet of the film (jpg) to eyeball
+#   ./cb qa <video.mp4> --sheet <jpg>     verify a render
+#   ./cb catalog                          every set / prop / hair / hat / expression / pose / action
+# Long jobs run in the background so an agent's 2-minute tool timeout never kills them:
+#   ./cb start render stories/<name>/story.json [--draft] [--reel|--video]
+#   ./cb wait        (waits up to 100 s, prints progress, then RUNNING or FINISHED exit=<code>)
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+SKILL="${CB3D_HOME:-$HERE/.opencode/skills/chilledbeer-3d}"
+JOBS="$HERE/stories/.jobs"
+if [ ! -d "$SKILL/scripts/cb3d" ]; then
+  echo "The chilledbeer-3d skill is missing at $SKILL (it should ship in .opencode/skills/)." >&2
+  exit 1
+fi
+export PYTHONPATH="$SKILL/scripts${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONUNBUFFERED=1
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 NUMEXPR_NUM_THREADS=1 OPENCV_FOR_THREADS_NUM=1
+cd "$HERE"
+# CB_PY=/path/to/python skips uv (for machines that already have numpy, opencv and pillow installed)
+if [ -n "${CB_PY:-}" ]; then PY=("$CB_PY"); else PY=(uv run --project "$HERE" --quiet python); fi
+
+case "${1:-}" in
+  start)
+    shift
+    mkdir -p "$JOBS"
+    if [ -f "$JOBS/current.pid" ] && kill -0 "$(cat "$JOBS/current.pid")" 2>/dev/null; then
+      echo "A job is still running (pid $(cat "$JOBS/current.pid")). Run ./cb wait until it finishes." >&2
+      exit 1
+    fi
+    id="$(date +%Y%m%d-%H%M%S)-$1"
+    log="$JOBS/$id.log"
+    nohup nice -n 10 bash -c "$(printf '%q ' "${PY[@]}") -m cb3d $(printf '%q ' "$@"); echo \"FINISHED exit=\$?\"" > "$log" 2>&1 &
+    echo $! > "$JOBS/current.pid"
+    echo "$log" > "$JOBS/current.log"
+    echo "started job $id (log: $log). Now run: ./cb wait"
+    ;;
+  wait)
+    [ -f "$JOBS/current.log" ] || { echo "no job has been started"; exit 1; }
+    log="$(cat "$JOBS/current.log")"
+    for _ in $(seq 1 50); do
+      grep -q "^FINISHED exit=" "$log" && break
+      sleep 2
+    done
+    grep -v "^\s*$" "$log" | tail -n 15
+    if grep -q "^FINISHED exit=" "$log"; then
+      rm -f "$JOBS/current.pid"
+      grep -q "^FINISHED exit=0" "$log" || exit 1
+    else
+      echo "RUNNING (run ./cb wait again)"
+    fi
+    ;;
+  *)
+    exec nice -n 10 "${PY[@]}" -m cb3d "$@"
+    ;;
+esac

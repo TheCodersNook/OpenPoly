@@ -1,0 +1,13 @@
+[project]
+name = "chilledbeer-studio"
+version = "1.0.0"
+description = "Write a story, get a silent low-poly 3D animated video (9:16 reels and 16:9 videos) from an AI agent"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26",
+    "pillow>=10.1",
+    "opencv-python-headless>=4.9",
+]
+
+[tool.uv]
+package = false
